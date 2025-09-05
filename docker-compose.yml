@@ -1,0 +1,41 @@
+version: '3'
+services:
+  db_fonte:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: banvic
+      POSTGRES_USER: data_engineer
+      POSTGRES_PASSWORD: v3rysecur&pas5w0rd
+    volumes:
+      - ./dbdata_fonte:/var/lib/postgresql/data
+      - ./banvic.sql:/docker-entrypoint-initdb.d/banvic.sql
+      - ./transacoes.csv:/transacoes.csv # Monte o CSV se quiser acessá-lo dentro do container
+    ports:
+      - 55432:5432
+
+  db_warehouse:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: warehouse
+      POSTGRES_USER: data_engineer
+      POSTGRES_PASSWORD: v3rysecur&pas5w0rd
+    volumes:
+      - ./dbdata_warehouse:/var/lib/postgresql/data
+    ports:
+      - 55433:5432
+
+  airflow:
+    image: apache/airflow:2.10.0
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://data_engineer:v3rysecur&pas5w0rd@db_warehouse:5432/warehouse
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./data:/data
+      - ./transacoes.csv:/transacoes.csv # Monte o CSV para acesso no Airflow
+    ports:
+      - 8080:8080
+    depends_on:
+      - db_warehouse
+    command: standalone # Modo dev simples (admin/admin para login)

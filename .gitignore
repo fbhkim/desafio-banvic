@@ -1,0 +1,6 @@
+.venv/
+data/
+dbdata_fonte/
+dbdata_warehouse/
+__pycache__/
+*.pyc
